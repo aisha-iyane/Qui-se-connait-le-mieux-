@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Qui se connaît le mieux ? — Le Quiz Duo</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Google Fonts : Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Bibliothèque Canvas Confetti pour la célébration finale -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fdf4ff',
+                            100: '#fae8ff',
+                            500: '#a855f7',
+                            600: '#9333ea',
+                            700: '#7e22ce',
+                        },
+                        coral: {
+                            400: '#fb7185',
+                            500: '#f43f5e',
+                            600: '#e11d48',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 4s ease-in-out infinite',
+                        'fade-in': 'fadeIn 0.35s ease-out forwards',
+                        'pop': 'pop 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-8px)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(10px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        },
+                        pop: {
+                            '0%': { transform: 'scale(0.92)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(135deg, #f5f3ff 0%, #fff1f2 50%, #eef2ff 100%);
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 20px 40px -15px rgba(99, 102, 241, 0.12), 0 8px 20px -10px rgba(244, 63, 94, 0.08);
+        }
+        /* Masquer la barre de défilement tout en gardant le scroll sur les filtres */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-purple-200 selection:text-purple-900 flex flex-col justify-between">
+
+    <!-- En-tête minimaliste et chaleureux -->
+    <header class="w-full max-w-4xl mx-auto px-4 pt-5 pb-2 flex items-center justify-between">
+        <button onclick="confirmResetToHome()" class="flex items-center gap-2.5 group text-left focus:outline-none">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-indigo-600 via-purple-600 to-rose-500 flex items-center justify-center text-white text-xl shadow-md group-hover:scale-105 transition-transform">
+                💞
+            </div>
+            <div>
+                <span class="font-display font-extrabold text-lg sm:text-xl bg-gradient-to-r from-indigo-700 via-purple-600 to-rose-500 bg-clip-text text-transparent block leading-tight">
+                    Qui se connaît le mieux ?
+                </span>
+                <span class="text-xs text-slate-500 font-medium hidden sm:block">Le défi ultime entre amis ou en couple</span>
+            </div>
+        </button>
+
+        <div id="header-badge" class="hidden">
+            <span id="header-mode-text" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold bg-white/80 text-purple-700 border border-purple-100 shadow-sm">
+                🎮 Mode Local
+            </span>
+        </div>
+    </header>
+
+    <!-- Conteneur principal de l'application -->
+    <main id="app-container" class="w-full max-w-3xl mx-auto px-4 py-4 sm:py-6 flex-grow flex flex-col justify-center">
+        <!-- Le contenu dynamique des écrans est injecté ici par JavaScript -->
+    </main>
+
+    <!-- Notification Toast personnalisée (remplace alert) -->
+    <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-11/12 max-w-md"></div>
+
+    <!-- Modale de confirmation personnalisée (remplace confirm) -->
+    <div id="custom-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl animate-pop text-center">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mx-auto mb-4">⚠️</div>
+            <h3 id="modal-title" class="font-display font-bold text-lg text-slate-800 mb-2">Recommencer la partie ?</h3>
+            <p id="modal-desc" class="text-sm text-slate-600 mb-6">Votre progression actuelle sera perdue.</p>
+            <div class="flex gap-3">
+                <button onclick="closeModal()" class="flex-1 py-3 px-4 rounded-2xl font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Annuler</button>
+                <button id="modal-confirm-btn" class="flex-1 py-3 px-4 rounded-2xl font-semibold text-white bg-gradient-to-r from-rose-500 to-purple-600 hover:opacity-95 shadow-md transition">Confirmer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Pied de page discret -->
+    <footer class="w-full max-w-4xl mx-auto px-4 py-4 text-center text-xs text-slate-400">
+        Fait avec ❤️ pour tester votre complicité — 100% privé, aucune donnée enregistrée sur serveur.
+    </footer>
+
+    <script>
+        /**
+         * BANQUE DE QUESTIONS PRÉDÉFINIES EN FRANÇAIS
+         * Catégorisées pour aider les joueurs à composer un quiz varié et drôle.
+         */
+        const QUESTION_BANK = [
+            // Goûts & Plaisirs
+            { id: 'q1', category: 'Goûts', text: "Quel est mon plat préféré absolu (celui dont je ne me lasse jamais) ?" },
+            { id: 'q2', category: 'Goûts', text: "Quelle est ma destination de vacances de rêve ?" },
+            { id: 'q3', category: 'Goûts', text: "Quel est mon film ou ma série culte que je peux revoir en boucle ?" },
+            { id: 'q4', category: 'Goûts', text: "Quelle est ma gourmandise ou mon péché mignon sucré/salé ?" },
+            { id: 'q5', category: 'Goûts', text: "Quel genre de musique ou artiste j'écoute le plus souvent ?" },
+            
+            // Habitudes & Quotidien
+            { id: 'q6', category: 'Habitudes', text: "Quelle est la première chose que je fais le matin au réveil ?" },
+            { id: 'q7', category: 'Habitudes', text: "Suis-je plutôt du matin ou couche-tard ?" },
+            { id: 'q8', category: 'Habitudes', text: "Qu'est-ce qui m'agace le plus au quotidien ?" },
+            { id: 'q9', category: 'Habitudes', text: "Comment je me détends après une journée stressante ?" },
+            { id: 'q10', category: 'Habitudes', text: "Suis-je toujours en avance, pile à l'heure ou toujours en retard ?" },
+
+            // Personnalité & Caractère
+            { id: 'q11', category: 'Personnalité', text: "Quelle est ma plus grande qualité selon moi ?" },
+            { id: 'q12', category: 'Personnalité', text: "Quel est mon plus grand défaut (ou mon petit travers) ?" },
+            { id: 'q13', category: 'Personnalité', text: "Quelle est ma plus grande peur ou phobie ?" },
+            { id: 'q14', category: 'Personnalité', text: "Si je gagnais au loto demain, quel serait mon premier achat fou ?" },
+            { id: 'q15', category: 'Personnalité', text: "Quel super-pouvoir j'aimerais avoir ?" },
+
+            // Souvenirs & Nous
+            { id: 'q16', category: 'Complicité', text: "Quel est mon meilleur souvenir passé ensemble ?" },
+            { id: 'q17', category: 'Complicité', text: "Où et comment s'est-on rencontrés / connus ?" },
+            { id: 'q18', category: 'Complicité', text: "Quelle est l'activité qu'on adore faire ensemble ?" },
+            { id: 'q19', category: 'Complicité', text: "Quel est mon surnom préféré ou le mot que je dis tout le temps ?" },
+            { id: 'q20', category: 'Complicité', text: "Quel est mon rêve ou objectif principal pour les 5 prochaines années ?" }
+        ];
+
+        /**
+         * ÉTAT GLOBAL DE L'APPLICATION
+         */
+        let state = {
+            screen: 'HOME', // HOME | SETUP_QUESTIONS | P1_TURN | PASS_TO_P2 | SHARE_LINK | P2_WELCOME | P2_TURN | RESULTS
+            mode: 'local', // 'local' (même appareil) | 'remote' (lien/code partageable)
+            targetCount: 5, // 5 ou 10 questions
+            p1Name: '',
+            p2Name: '',
+            selectedQuestions: [], // Tableau d'objets { id, text }
+            currentQuestionIndex: 0,
+            // Réponses : { [index]: { p1Self: '', p1GuessP2: '', p2Self: '', p2GuessP1: '', p1Correct: null, p2Correct: null } }
+            answers: {},
+            activeCategoryFilter: 'Toutes'
+        };
+
+        /**
+         * INITIALISATION AU CHARGEMENT DE LA PAGE
+         * Vérifie si un défi à distance est présent dans l'URL (?challenge=...)
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const challengeData = urlParams.get('challenge');
+            
+            if (challengeData) {
+                try {
+                    const decoded = decodeChallengePayload(challengeData);
+                    if (decoded && decoded.p1Name && decoded.questions && decoded.questions.length > 0) {
+                        loadRemoteChallenge(decoded);
+                        return;
+                    }
+                } catch (e) {
+                    console.error("Erreur de décodage du lien :", e);
+                    showToast("Le lien de défi semble invalide ou incomplet.", "error");
+                }
+            }
+
+            // Pré-sélectionner 5 questions par défaut pour fluidifier l'expérience
+            state.selectedQuestions = QUESTION_BANK.slice(0, 5).map(q => ({ id: q.id, text: q.text }));
+            render();
+        });
+
+        /**
+         * ENCODAGE & DÉCODAGE BASE64 COMPATIBLE UNICODE (ACCENTS, ÉMOJIS)
+         */
+        function encodeChallengePayload(dataObj) {
+            const jsonStr = JSON.stringify(dataObj);
+            const bytes = new TextEncoder().encode(jsonStr);
+            let binString = "";
+            bytes.forEach((byte) => {
+                binString += String.fromCharCode(byte);
+            });
+            return btoa(binString);
+        }
+
+        function decodeChallengePayload(base64Str) {
+            // Nettoyage si l'utilisateur a collé tout un lien au lieu du code seul
+            let cleanCode = base64Str.trim();
+            if (cleanCode.includes('challenge=')) {
+                const match = cleanCode.match(/challenge=([^&]+)/);
+                if (match && match[1]) {
+                    cleanCode = decodeURIComponent(match[1]);
+                }
+            }
+            const binString = atob(cleanCode);
+            const bytes = new Uint8Array(binString.length);
+            for (let i = 0; i < binString.length; i++) {
+                bytes[i] = binString.charCodeAt(i);
+            }
+            const jsonStr = new TextDecoder().decode(bytes);
+            return JSON.parse(jsonStr);
+        }
+
+        function loadRemoteChallenge(decoded) {
+            state.mode = 'remote';
+            state.p1Name = decoded.p1Name;
+            state.p2Name = decoded.p2Name || '';
+            state.targetCount = decoded.questions.length;
+            state.selectedQuestions = decoded.questions.map((text, idx) => ({ id: 'rem_' + idx, text }));
+            state.answers = {};
+            decoded.questions.forEach((_, idx) => {
+                state.answers[idx] = {
+                    p1Self: decoded.p1Answers[idx].self,
+                    p1GuessP2: decoded.p1Answers[idx].guess,
+                    p2Self: '',
+                    p2GuessP1: '',
+                    p1Correct: null,
+                    p2Correct: null
+                };
+            });
+            state.currentQuestionIndex = 0;
+            state.screen = 'P2_WELCOME';
+            render();
+        }
+
+        /**
+         * COMPARAISON INTELLIGENTE DES RÉPONSES
+         * Insensible à la casse, aux accents, à la ponctuation et tolère les inclusions proches.
+         */
+        function normalizeText(str) {
+            if (!str) return '';
+            return str
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "") // Retire les accents
+                .replace(/[^a-z0-9\s]/g, " ")     // Retire la ponctuation
+                .replace(/\b(le|la|les|un|une|des|du|de|d|l|mon|ma|mes|ton|ta|tes|et|ou|a|au|aux|en|dans|pour)\b/g, " ") // Mots vides
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function checkSmartMatch(guess, actual) {
+            const normGuess = normalizeText(guess);
+            const normActual = normalizeText(actual);
+            if (!normGuess || !normActual) return false;
+            if (normGuess === normActual) return true;
+            // Si l'un contient l'autre avec au moins 4 caractères significatifs
+            if (normGuess.length >= 4 && normActual.includes(normGuess)) return true;
+            if (normActual.length >= 4 && normGuess.includes(normActual)) return true;
+            return false;
+        }
+
+        /**
+         * AFFICHAGE DES NOTIFICATIONS TOAST
+         */
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 text-white',
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white'
+            };
+            const icons = { info: '✨', success: '✅', error: '⚠️' };
+            
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-sm font-medium flex items-center gap-2.5 animate-pop pointer-events-auto`;
+            toast.innerHTML = `<span>${icons[type]}</span><span>${escapeHtml(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        /**
+         * GESTION DE LA MODALE DE CONFIRMATION
+         */
+        function confirmResetToHome() {
+            if (state.screen === 'HOME') return;
+            const modal = document.getElementById('custom-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.getElementById('modal-confirm-btn').onclick = () => {
+                closeModal();
+                // Nettoyer l'URL si on était sur un lien partagé
+                window.history.replaceState({}, document.title, window.location.pathname);
+                state.screen = 'HOME';
+                state.answers = {};
+                state.currentQuestionIndex = 0;
+                render();
+            };
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('custom-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        /**
+         * RENDU PRINCIPAL SELON L'ÉCRAN ACTIF
+         */
+        function render() {
+            const container = document.getElementById('app-container');
+            const badge = document.getElementById('header-badge');
+            const modeText = document.getElementById('header-mode-text');
+
+            if (state.screen === 'HOME') {
+                badge.classList.add('hidden');
+            } else {
+                badge.classList.remove('hidden');
+                modeText.innerHTML = state.mode === 'local' 
+                    ? '📱 Même appareil' 
+                    : '🔗 À distance';
+            }
+
+            switch (state.screen) {
+                case 'HOME':
+                    container.innerHTML = renderHomeScreen();
+                    break;
+                case 'SETUP_QUESTIONS':
+                    container.innerHTML = renderSetupQuestionsScreen();
+                    break;
+                case 'P1_TURN':
+                    container.innerHTML = renderPlayerTurnScreen(1);
+                    break;
+                case 'PASS_TO_P2':
+                    container.innerHTML = renderPassScreen();
+                    break;
+                case 'SHARE_LINK':
+                    container.innerHTML = renderShareLinkScreen();
+                    break;
+                case 'P2_WELCOME':
+                    container.innerHTML = renderP2WelcomeScreen();
+                    break;
+                case 'P2_TURN':
+                    container.innerHTML = renderPlayerTurnScreen(2);
+                    break;
+                case 'RESULTS':
+                    container.innerHTML = renderResultsScreen();
+                    triggerCelebration();
+                    break;
+            }
+        }
+
+        /* ==========================================================================
+           ÉCRAN 1 : ACCUEIL & CONFIGURATION DES JOUEURS
+           ========================================================================== */
+        function renderHomeScreen() {
+            return `
+                <div class="glass-card rounded-3xl p-6 sm:p-10 animate-fade-in">
+                    <div class="text-center max-w-xl mx-auto mb-8">
+                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-purple-100/80 text-purple-700 text-xs font-bold uppercase tracking-wider mb-4 animate-float">
+                            ✨ Test de complicité & intuition
+                        </div>
+                        <h1 class="font-display font-extrabold text-3xl sm:text-4xl text-slate-900 mb-3 leading-tight">
+                            Lequel de vous deux connaît <span class="bg-gradient-to-r from-purple-600 to-rose-500 bg-clip-text text-transparent">vraiment</span> l'autre ?
+                        </h1>
+                        <p class="text-slate-600 text-sm sm:text-base leading-relaxed">
+                            Chacun répond pour soi et devine les réponses de l'autre sur 5 ou 10 questions. À la fin, découvrez qui est le vrai mentaliste du duo !
+                        </p>
+                    </div>
+
+                    <!-- Saisie des prénoms -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                        <div class="bg-indigo-50/70 p-4 rounded-2xl border border-indigo-100">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-indigo-700 mb-1.5">
+                                🟣 Joueur 1 (Toi)
+                            </label>
+                            <input type="text" id="input-p1" value="${escapeHtml(state.p1Name)}" placeholder="Ex: Camille" maxlength="20"
+                                class="w-full px-4 py-3 rounded-xl bg-white border border-indigo-200 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-200 outline-none font-semibold text-slate-800 transition">
+                        </div>
+                        <div class="bg-rose-50/70 p-4 rounded-2xl border border-rose-100">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-1.5">
+                                🌸 Joueur 2 (Partenaire / Ami·e)
+                            </label>
+                            <input type="text" id="input-p2" value="${escapeHtml(state.p2Name)}" placeholder="Ex: Lucas" maxlength="20"
+                                class="w-full px-4 py-3 rounded-xl bg-white border border-rose-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none font-semibold text-slate-800 transition">
+                        </div>
+                    </div>
+
+                    <!-- Choix du nombre de questions -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 text-center">
+                            Durée de la partie
+                        </label>
+                        <div class="grid grid-cols-2 gap-3 max-w-md mx-auto">
+                            <button type="button" onclick="setTargetCount(5)"
+                                class="py-3 px-4 rounded-2xl font-bold text-sm border-2 transition flex items-center justify-center gap-2 ${state.targetCount === 5 ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-purple-300'}">
+                                ⚡ Express (5 questions)
+                            </button>
+                            <button type="button" onclick="setTargetCount(10)"
+                                class="py-3 px-4 rounded-2xl font-bold text-sm border-2 transition flex items-center justify-center gap-2 ${state.targetCount === 10 ? 'border-purple-600 bg-purple-50 text-purple-700 shadow-sm' : 'border-slate-200 bg-white text-slate-600 hover:border-purple-300'}">
+                                🔥 Complet (10 questions)
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Choix du mode de jeu -->
+                    <div class="mb-8">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2.5 text-center">
+                            Comment voulez-vous jouer ?
+                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            <button type="button" onclick="setGameMode('local')"
+                                class="p-4 rounded-2xl border-2 text-left transition relative ${state.mode === 'local' ? 'border-purple-600 bg-purple-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-purple-300'}">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xl">📱</span>
+                                    ${state.mode === 'local' ? '<span class="w-5 h-5 rounded-full bg-purple-600 text-white text-xs flex items-center justify-center">✓</span>' : ''}
+                                </div>
+                                <div class="font-display font-bold text-slate-800 text-base">Sur le même appareil</div>
+                                <p class="text-xs text-slate-500 mt-1">Idéal côte à côte : on se passe le téléphone ou l'ordi à tour de rôle.</p>
+                            </button>
+
+                            <button type="button" onclick="setGameMode('remote')"
+                                class="p-4 rounded-2xl border-2 text-left transition relative ${state.mode === 'remote' ? 'border-rose-500 bg-rose-50/70 shadow-sm' : 'border-slate-200 bg-white hover:border-rose-300'}">
+                                <div class="flex items-center justify-between mb-1">
+                                    <span class="text-xl">🔗</span>
+                                    ${state.mode === 'remote' ? '<span class="w-5 h-5 rounded-full bg-rose-500 text-white text-xs flex items-center justify-center">✓</span>' : ''}
+                                </div>
+                                <div class="font-display font-bold text-slate-800 text-base">À distance (Lien / Code)</div>
+                                <p class="text-xs text-slate-500 mt-1">Tu réponds d'abord, puis tu envoies un lien magique à l'autre joueur.</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Bouton principal -->
+                    <button onclick="handleStartSetup()"
+                        class="w-full py-4 px-6 rounded-2xl font-display font-bold text-white text-base sm:text-lg bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 hover:opacity-95 shadow-lg shadow-purple-500/25 transform active:scale-[0.99] transition flex items-center justify-center gap-2">
+                        Choisir les questions <span>→</span>
+                    </button>
+
+                    <!-- Option discrète pour coller un code reçu à distance -->
+                    <div class="mt-6 pt-5 border-t border-slate-200/70 text-center">
+                        <button onclick="togglePasteCodeBox()" class="text-xs font-semibold text-purple-600 hover:text-purple-800 underline underline-offset-4">
+                            Tu as reçu un code ou un lien de défi ? Clique ici pour le coller
+                        </button>
+                        <div id="paste-code-box" class="hidden mt-3 flex flex-col sm:flex-row gap-2 max-w-lg mx-auto">
+                            <input type="text" id="remote-code-input" placeholder="Colle le lien ou le code reçu ici..."
+                                class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-xs focus:border-purple-500 outline-none">
+                            <button onclick="importRemoteCode()" class="px-4 py-2.5 rounded-xl bg-slate-800 text-white text-xs font-bold hover:bg-slate-700 transition">
+                                Rejoindre le défi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setTargetCount(count) {
+            saveInputsFromHome();
+            state.targetCount = count;
+            // Ajuster la sélection par défaut si besoin
+            if (state.selectedQuestions.length > count) {
+                state.selectedQuestions = state.selectedQuestions.slice(0, count);
+            } else if (state.selectedQuestions.length < count) {
+                for (let q of QUESTION_BANK) {
+                    if (state.selectedQuestions.length >= count) break;
+                    if (!state.selectedQuestions.some(sq => sq.id === q.id)) {
+                        state.selectedQuestions.push({ id: q.id, text: q.text });
+                    }
+                }
+            }
+            render();
+        }
+
+        function setGameMode(mode) {
+            saveInputsFromHome();
+            state.mode = mode;
+            render();
+        }
+
+        function saveInputsFromHome() {
+            const p1 = document.getElementById('input-p1');
+            const p2 = document.getElementById('input-p2');
+            if (p1) state.p1Name = p1.value.trim();
+            if (p2) state.p2Name = p2.value.trim();
+        }
+
+        function handleStartSetup() {
+            saveInputsFromHome();
+            if (!state.p1Name) {
+                showToast("Entre d'abord le prénom du Joueur 1 !", "error");
+                document.getElementById('input-p1').focus();
+                return;
+            }
+            if (!state.p2Name) {
+                showToast("Entre aussi le prénom du Joueur 2 !", "error");
+                document.getElementById('input-p2').focus();
+                return;
+            }
+            state.screen = 'SETUP_QUESTIONS';
+            render();
+        }
+
+        function togglePasteCodeBox() {
+            const box = document.getElementById('paste-code-box');
+            box.classList.toggle('hidden');
+        }
+
+        function importRemoteCode() {
+            const val = document.getElementById('remote-code-input').value;
+            if (!val.trim()) {
+                showToast("Colle un lien ou un code valide.", "error");
+                return;
+            }
+            try {
+                const decoded = decodeChallengePayload(val);
+                if (decoded && decoded.p1Name && decoded.questions) {
+                    loadRemoteChallenge(decoded);
+                    showToast(`Défi de ${decoded.p1Name} chargé !`, "success");
+                } else {
+                    throw new Error("Format invalide");
+                }
+            } catch (e) {
+                showToast("Impossible de lire ce code. Vérifie que tu l'as copié en entier.", "error");
+            }
+        }
+
+        /* ==========================================================================
+           ÉCRAN 2 : SÉLECTION & CRÉATION DES QUESTIONS
+           ========================================================================== */
+        function renderSetupQuestionsScreen() {
+            const categories = ['Toutes', 'Goûts', 'Habitudes', 'Personnalité', 'Complicité'];
+            const filteredBank = state.activeCategoryFilter === 'Toutes' 
+                ? QUESTION_BANK 
+                : QUESTION_BANK.filter(q => q.category === state.activeCategoryFilter);
+
+            const count = state.selectedQuestions.length;
+            const target = state.targetCount;
+            const isReady = count === target;
+
+            return `
+                <div class="glass-card rounded-3xl p-5 sm:p-8 animate-fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+                        <div>
+                            <h2 class="font-display font-extrabold text-2xl text-slate-900">Préparez vos ${target} questions</h2>
+                            <p class="text-xs sm:text-sm text-slate-500">Piochez dans nos idées ou inventez vos propres questions secrètes.</p>
+                        </div>
+                        <div class="px-3.5 py-2 rounded-2xl font-display font-extrabold text-sm ${isReady ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                            ${count} / ${target} sélectionnées
+                        </div>
+                    </div>
+
+                    <!-- Liste des questions actuellement retenues -->
+                    <div class="mb-6 bg-slate-50/90 rounded-2xl p-4 border border-slate-200/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Vos questions pour ce duel</span>
+                            <button onclick="randomizeQuestions()" class="text-xs font-bold text-purple-600 hover:text-purple-800 flex items-center gap-1">
+                                🎲 Mélanger au hasard
+                            </button>
+                        </div>
+                        
+                        ${count === 0 ? `
+                            <p class="text-sm text-slate-400 text-center py-4">Aucune question sélectionnée. Ajoutez-en ci-dessous !</p>
+                        ` : `
+                            <div class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                                ${state.selectedQuestions.map((q, idx) => `
+                                    <div class="flex items-center justify-between gap-3 bg-white px-3.5 py-2.5 rounded-xl border border-slate-200/70 shadow-sm text-sm">
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <span class="w-6 h-6 rounded-lg bg-purple-100 text-purple-700 font-bold text-xs flex items-center justify-center shrink-0">${idx + 1}</span>
+                                            <span class="text-slate-800 font-medium truncate">${escapeHtml(q.text)}</span>
+                                        </div>
+                                        <button onclick="removeSelectedQuestion(${idx})" title="Retirer" class="text-slate-400 hover:text-rose-500 p-1 rounded-lg transition shrink-0">
+                                            ✕
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        `}
+                    </div>
+
+                    <!-- Ajouter une question personnalisée -->
+                    <div class="mb-6">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">
+                            ✍️ Écrire une question personnalisée
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="custom-question-input" placeholder="Ex: Quelle est ma plus grande honte ?" maxlength="120"
+                                onkeypress="if(event.key === 'Enter') addCustomQuestion()"
+                                class="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-purple-500 focus:ring-2 focus:ring-purple-200 outline-none text-sm">
+                            <button onclick="addCustomQuestion()" class="px-4 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-white font-bold text-sm transition shrink-0">
+                                + Ajouter
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Banque d'idées filtrable -->
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-2.5">
+                            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">💡 Banque d'idées</span>
+                        </div>
+                        <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2">
+                            ${categories.map(cat => `
+                                <button onclick="setCategoryFilter('${cat}')"
+                                    class="px-3 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${state.activeCategoryFilter === cat ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'}">
+                                    ${cat}
+                                </button>
+                            `).join('')}
+                        </div>
+                        <div class="grid grid-cols-1 gap-2 max-h-48 overflow-y-auto pr-1">
+                            ${filteredBank.map(q => {
+                                const isSelected = state.selectedQuestions.some(sq => sq.id === q.id);
+                                return `
+                                    <button onclick="toggleBankQuestion('${q.id}')"
+                                        class="text-left p-3 rounded-xl border text-xs sm:text-sm transition flex items-center justify-between gap-3 ${isSelected ? 'bg-purple-50 border-purple-300 text-purple-900 font-medium' : 'bg-white border-slate-200 text-slate-700 hover:border-purple-300'}">
+                                        <span>${escapeHtml(q.text)}</span>
+                                        <span class="px-2 py-0.5 rounded-md text-[11px] font-bold shrink-0 ${isSelected ? 'bg-purple-600 text-white' : 'bg-slate-100 text-slate-500'}">
+                                            ${isSelected ? 'Ajoutée ✓' : '+ Choisir'}
+                                        </span>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+
+                    <!-- Actions bas de page -->
+                    <div class="flex flex-col sm:flex-row gap-3 pt-2">
+                        <button onclick="state.screen='HOME'; render();" class="py-3.5 px-5 rounded-2xl font-bold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                            ← Retour
+                        </button>
+                        <button onclick="startPlayer1Turn()" ${!isReady ? 'disabled' : ''}
+                            class="flex-1 py-3.5 px-6 rounded-2xl font-display font-bold text-white text-base transition flex items-center justify-center gap-2 ${isReady ? 'bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 hover:opacity-95 shadow-lg shadow-purple-500/25' : 'bg-slate-300 cursor-not-allowed'}">
+                            ${isReady ? `C'est parti pour ${escapeHtml(state.p1Name)} ! 🚀` : `Sélectionne encore ${target - count} question(s)`}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setCategoryFilter(cat) {
+            state.activeCategoryFilter = cat;
+            render();
+        }
+
+        function toggleBankQuestion(id) {
+            const idx = state.selectedQuestions.findIndex(q => q.id === id);
+            if (idx > -1) {
+                state.selectedQuestions.splice(idx, 1);
+            } else {
+                if (state.selectedQuestions.length >= state.targetCount) {
+                    showToast(`Maximum ${state.targetCount} questions atteintes. Retire une question d'abord.`, "info");
+                    return;
+                }
+                const found = QUESTION_BANK.find(q => q.id === id);
+                if (found) state.selectedQuestions.push({ id: found.id, text: found.text });
+            }
+            render();
+        }
+
+        function addCustomQuestion() {
+            const input = document.getElementById('custom-question-input');
+            const text = input.value.trim();
+            if (!text) return;
+            if (state.selectedQuestions.length >= state.targetCount) {
+                showToast(`Tu as déjà ${state.targetCount} questions ! Retire-en une pour ajouter la tienne.`, "info");
+                return;
+            }
+            state.selectedQuestions.push({ id: 'custom_' + Date.now(), text });
+            render();
+            showToast("Question personnalisée ajoutée !", "success");
+        }
+
+        function removeSelectedQuestion(index) {
+            state.selectedQuestions.splice(index, 1);
+            render();
+        }
+
+        function randomizeQuestions() {
+            const shuffled = [...QUESTION_BANK].sort(() => 0.5 - Math.random());
+            state.selectedQuestions = shuffled.slice(0, state.targetCount).map(q => ({ id: q.id, text: q.text }));
+            render();
+            showToast("Nouveau tirage aléatoire effectué !", "info");
+        }
+
+        function startPlayer1Turn() {
+            if (state.selectedQuestions.length !== state.targetCount) return;
+            state.answers = {};
+            state.selectedQuestions.forEach((_, idx) => {
+                state.answers[idx] = {
+                    p1Self: '',
+                    p1GuessP2: '',
+                    p2Self: '',
+                    p2GuessP1: '',
+                    p1Correct: null,
+                    p2Correct: null
+                };
+            });
+            state.currentQuestionIndex = 0;
+            state.screen = 'P1_TURN';
+            render();
+        }
+
+        /* ==========================================================================
+           ÉCRANS 3 & 5 : TOUR DU JOUEUR 1 PUIS DU JOUEUR 2
+           ========================================================================== */
+        function renderPlayerTurnScreen(playerNum) {
+            const idx = state.currentQuestionIndex;
+            const total = state.selectedQuestions.length;
+            const question = state.selectedQuestions[idx];
+            const progressPercent = Math.round(((idx + 1) / total) * 100);
+
+            const activeName = playerNum === 1 ? state.p1Name : state.p2Name;
+            const partnerName = playerNum === 1 ? state.p2Name : state.p1Name;
+            const themeGradient = playerNum === 1 
+                ? 'from-indigo-600 to-purple-600' 
+                : 'from-rose-500 to-purple-600';
+            const badgeBg = playerNum === 1 
+                ? 'bg-indigo-100 text-indigo-700' 
+                : 'bg-rose-100 text-rose-700';
+
+            const currentAns = state.answers[idx] || {};
+            const selfVal = playerNum === 1 ? currentAns.p1Self : currentAns.p2Self;
+            const guessVal = playerNum === 1 ? currentAns.p1GuessP2 : currentAns.p2GuessP1;
+
+            return `
+                <div class="glass-card rounded-3xl p-6 sm:p-8 animate-fade-in">
+                    <!-- En-tête de progression -->
+                    <div class="flex items-center justify-between gap-2 mb-4">
+                        <span class="px-3.5 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-wider ${badgeBg}">
+                            ${playerNum === 1 ? '🟣' : '🌸'} Tour de ${escapeHtml(activeName)}
+                        </span>
+                        <span class="text-xs font-bold text-slate-500">
+                            Question ${idx + 1} sur ${total}
+                        </span>
+                    </div>
+
+                    <!-- Barre de progression -->
+                    <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden mb-6">
+                        <div class="h-full bg-gradient-to-r ${themeGradient} transition-all duration-300 rounded-full" style="width: ${progressPercent}%"></div>
+                    </div>
+
+                    <!-- Carte de la question -->
+                    <div class="bg-gradient-to-br from-slate-900 to-indigo-950 text-white p-6 rounded-2xl shadow-lg mb-6 relative overflow-hidden">
+                        <div class="absolute -right-4 -top-4 text-7xl opacity-10 select-none">❓</div>
+                        <span class="text-[11px] uppercase tracking-widest text-indigo-300 font-bold block mb-1.5">Question #${idx + 1}</span>
+                        <h2 class="font-display font-bold text-xl sm:text-2xl leading-snug">
+                            ${escapeHtml(question.text)}
+                        </h2>
+                    </div>
+
+                    <!-- Deux champs de réponse : Pour soi + Prédiction pour l'autre -->
+                    <div class="space-y-5 mb-7">
+                        <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-100 focus-within:border-purple-400 transition shadow-sm">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
+                                <span class="w-7 h-7 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center text-sm">🙋</span>
+                                <span>1. Ta propre réponse (${escapeHtml(activeName)}) :</span>
+                            </label>
+                            <input type="text" id="turn-self-input" value="${escapeHtml(selfVal || '')}"
+                                placeholder="Écris la vérité sur toi..."
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-purple-500 outline-none text-slate-800 font-medium transition">
+                        </div>
+
+                        <div class="bg-white p-4 sm:p-5 rounded-2xl border-2 border-slate-100 focus-within:border-rose-400 transition shadow-sm">
+                            <label class="flex items-center gap-2 text-sm font-bold text-slate-800 mb-2">
+                                <span class="w-7 h-7 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center text-sm">🔮</span>
+                                <span>2. Selon toi, que va répondre <span class="text-rose-600 underline decoration-rose-200 underline-offset-2">${escapeHtml(partnerName)}</span> pour lui/elle ?</span>
+                            </label>
+                            <input type="text" id="turn-guess-input" value="${escapeHtml(guessVal || '')}"
+                                onkeypress="if(event.key === 'Enter') handleNextTurnQuestion(${playerNum})"
+                                placeholder="Devine ce que ${escapeHtml(partnerName)} va écrire..."
+                                class="w-full px-4 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-rose-500 outline-none text-slate-800 font-medium transition">
+                        </div>
+                    </div>
+
+                    <!-- Navigation -->
+                    <div class="flex items-center gap-3">
+                        ${idx > 0 ? `
+                            <button onclick="handlePrevTurnQuestion(${playerNum})" class="py-3.5 px-5 rounded-2xl font-bold text-sm text-slate-600 bg-slate-100 hover:bg-slate-200 transition">
+                                ← Précédente
+                            </button>
+                        ` : ''}
+                        <button onclick="handleNextTurnQuestion(${playerNum})"
+                            class="flex-1 py-4 px-6 rounded-2xl font-display font-bold text-white text-base bg-gradient-to-r ${themeGradient} hover:opacity-95 shadow-lg transition flex items-center justify-center gap-2">
+                            ${idx < total - 1 ? 'Question suivante →' : (playerNum === 1 ? 'Terminer mon tour ✨' : 'Voir les résultats ! 🏆')}
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function saveCurrentTurnInputs(playerNum) {
+            const selfInput = document.getElementById('turn-self-input');
+            const guessInput = document.getElementById('turn-guess-input');
+            const idx = state.currentQuestionIndex;
+            if (!selfInput || !guessInput) return;
+
+            if (playerNum === 1) {
+                state.answers[idx].p1Self = selfInput.value.trim();
+                state.answers[idx].p1GuessP2 = guessInput.value.trim();
+            } else {
+                state.answers[idx].p2Self = selfInput.value.trim();
+                state.answers[idx].p2GuessP1 = guessInput.value.trim();
+            }
+        }
+
+        function handlePrevTurnQuestion(playerNum) {
+            saveCurrentTurnInputs(playerNum);
+            if (state.currentQuestionIndex > 0) {
+                state.currentQuestionIndex--;
+                render();
+            }
+        }
+
+        function handleNextTurnQuestion(playerNum) {
+            saveCurrentTurnInputs(playerNum);
+            const idx = state.currentQuestionIndex;
+            const ans = state.answers[idx];
+            const selfVal = playerNum === 1 ? ans.p1Self : ans.p2Self;
+            const guessVal = playerNum === 1 ? ans.p1GuessP2 : ans.p2GuessP1;
+
+            if (!selfVal) {
+                showToast("N'oublie pas d'écrire ta propre réponse !", "error");
+                document.getElementById('turn-self-input').focus();
+                return;
+            }
+            if (!guessVal) {
+                showToast("Devine aussi la réponse de l'autre joueur !", "error");
+                document.getElementById('turn-guess-input').focus();
+                return;
+            }
+
+            if (idx < state.selectedQuestions.length - 1) {
+                state.currentQuestionIndex++;
+                render();
+            } else {
+                // Fin du tour du joueur
+                if (playerNum === 1) {
+                    state.screen = state.mode === 'local' ? 'PASS_TO_P2' : 'SHARE_LINK';
+                    render();
+                } else {
+                    // Calcul initial automatique des correspondances intelligentes
+                    computeInitialScores();
+                    state.screen = 'RESULTS';
+                    render();
+                }
+            }
+        }
+
+        /* ==========================================================================
+           ÉCRAN 4A : TRANSITION SÉCURISÉE (MODE LOCAL SUR LE MÊME APPAREIL)
+           ========================================================================== */
+        function renderPassScreen() {
+            return `
+                <div class="glass-card rounded-3xl p-8 sm:p-12 text-center animate-pop max-w-xl mx-auto">
+                    <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-amber-400 to-rose-500 text-white text-4xl flex items-center justify-center mx-auto mb-6 shadow-xl animate-float">
+                        🙈
+                    </div>
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        Changement de joueur
+                    </span>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 mb-3">
+                        Passe l'appareil à <span class="text-rose-600">${escapeHtml(state.p2Name)}</span> !
+                    </h2>
+                    <p class="text-slate-600 text-sm sm:text-base mb-8 leading-relaxed">
+                        Les réponses de <strong>${escapeHtml(state.p1Name)}</strong> sont bien cachées à l'abri des regards indiscrets. 
+                        Lorsque <strong>${escapeHtml(state.p2Name)}</strong> a l'écran en main, cliquez ci-dessous.
+                    </p>
+                    <button onclick="startPlayer2Turn()"
+                        class="w-full py-4 px-6 rounded-2xl font-display font-bold text-white text-lg bg-gradient-to-r from-rose-500 to-purple-600 hover:opacity-95 shadow-lg shadow-rose-500/25 transition">
+                        Je suis ${escapeHtml(state.p2Name)}, prêt·e ! 🌸
+                    </button>
+                </div>
+            `;
+        }
+
+        /* ==========================================================================
+           ÉCRAN 4B : PARTAGE DE LIEN / CODE (MODE À DISTANCE)
+           ========================================================================== */
+        function renderShareLinkScreen() {
+            const payload = {
+                p1Name: state.p1Name,
+                p2Name: state.p2Name,
+                questions: state.selectedQuestions.map(q => q.text),
+                p1Answers: state.selectedQuestions.map((_, idx) => ({
+                    self: state.answers[idx].p1Self,
+                    guess: state.answers[idx].p1GuessP2
+                }))
+            };
+            const encodedCode = encodeChallengePayload(payload);
+            const baseUrl = window.location.href.split('?')[0];
+            const shareUrl = `${baseUrl}?challenge=${encodeURIComponent(encodedCode)}`;
+
+            return `
+                <div class="glass-card rounded-3xl p-6 sm:p-10 text-center animate-fade-in max-w-xl mx-auto">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr from-indigo-600 to-rose-500 text-white text-3xl flex items-center justify-center mx-auto mb-5 shadow-lg">
+                        💌
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 mb-2">
+                        Tes réponses sont verrouillées !
+                    </h2>
+                    <p class="text-slate-600 text-sm mb-6">
+                        Envoie ce lien magique à <strong>${escapeHtml(state.p2Name)}</strong> (par WhatsApp, SMS, Insta...). Dès qu'il/elle aura répondu, le score final s'affichera !
+                    </p>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-4 text-left">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Lien direct du défi</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="share-url-field" readonly value="${escapeHtml(shareUrl)}"
+                                class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 font-mono outline-none">
+                            <button onclick="copyFieldText('share-url-field', 'Lien copié ! Envoie-le à ${escapeHtml(state.p2Name)} 💌')"
+                                class="px-4 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold shrink-0 transition shadow-sm">
+                                Copier le lien
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200 mb-6 text-left">
+                        <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Ou code secret (si le lien est bloqué)</label>
+                        <div class="flex gap-2">
+                            <input type="text" id="share-code-field" readonly value="${escapeHtml(encodedCode)}"
+                                class="flex-1 px-3 py-2.5 rounded-xl bg-white border border-slate-200 text-xs text-slate-600 font-mono outline-none">
+                            <button onclick="copyFieldText('share-code-field', 'Code copié !')"
+                                class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shrink-0 transition">
+                                Copier le code
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-2xl bg-indigo-50/70 border border-indigo-100 text-xs text-indigo-800 mb-5">
+                        💡 <strong>Astuce :</strong> Si vous êtes finalement ensemble, vous pouvez aussi cliquer ci-dessous pour que ${escapeHtml(state.p2Name)} réponde directement ici !
+                    </div>
+
+                    <button onclick="startPlayer2Turn()" class="text-sm font-bold text-rose-600 hover:text-rose-700 underline underline-offset-4">
+                        Passer directement au tour de ${escapeHtml(state.p2Name)} sur cet écran →
+                    </button>
+                </div>
+            `;
+        }
+
+        function copyFieldText(inputId, successMsg) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+            input.select();
+            input.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, "success");
+            } catch (err) {
+                showToast("Sélectionne et copie le texte manuellement.", "info");
+            }
+        }
+
+        /* ==========================================================================
+           ÉCRAN 4C : ACCUEIL DU JOUEUR 2 QUAND IL OUVRE UN LIEN PARTAGÉ
+           ========================================================================== */
+        function renderP2WelcomeScreen() {
+            return `
+                <div class="glass-card rounded-3xl p-7 sm:p-10 text-center animate-pop max-w-xl mx-auto">
+                    <div class="w-20 h-20 rounded-3xl bg-gradient-to-tr from-purple-600 to-rose-500 text-white text-4xl flex items-center justify-center mx-auto mb-5 shadow-xl animate-float">
+                        🎯
+                    </div>
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        Défi reçu !
+                    </span>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-3xl text-slate-900 mb-3">
+                        <span class="text-purple-600">${escapeHtml(state.p1Name)}</span> te met au défi !
+                    </h2>
+                    <p class="text-slate-600 text-sm sm:text-base mb-6">
+                        ${escapeHtml(state.p1Name)} a déjà répondu aux <strong>${state.selectedQuestions.length} questions</strong> et a tenté de deviner tes réponses. À ton tour de jouer pour révéler le score final !
+                    </p>
+
+                    <div class="bg-rose-50/80 p-4 rounded-2xl border border-rose-100 max-w-xs mx-auto mb-6 text-left">
+                        <label class="block text-xs font-bold uppercase tracking-wider text-rose-600 mb-1.5">Confirme ton prénom</label>
+                        <input type="text" id="p2-confirm-name" value="${escapeHtml(state.p2Name)}" placeholder="Ton prénom"
+                            class="w-full px-4 py-2.5 rounded-xl bg-white border border-rose-200 focus:border-rose-500 outline-none font-bold text-slate-800">
+                    </div>
+
+                    <button onclick="confirmP2WelcomeAndStart()"
+                        class="w-full py-4 px-6 rounded-2xl font-display font-bold text-white text-lg bg-gradient-to-r from-rose-500 to-purple-600 hover:opacity-95 shadow-lg shadow-rose-500/25 transition">
+                        Relever le défi maintenant 🚀
+                    </button>
+                </div>
+            `;
+        }
+
+        function confirmP2WelcomeAndStart() {
+            const nameInput = document.getElementById('p2-confirm-name');
+            if (nameInput && nameInput.value.trim()) {
+                state.p2Name = nameInput.value.trim();
+            } else if (!state.p2Name) {
+                showToast("Entre ton prénom pour commencer !", "error");
+                return;
+            }
+            startPlayer2Turn();
+        }
+
+        function startPlayer2Turn() {
+            state.currentQuestionIndex = 0;
+            state.screen = 'P2_TURN';
+            render();
+        }
+
+        /* ==========================================================================
+           ÉCRAN 6 : RÉSULTATS, COMPARAISON & VALIDATION MANUELLE FAIR-PLAY
+           ========================================================================== */
+        function computeInitialScores() {
+            state.selectedQuestions.forEach((_, idx) => {
+                const ans = state.answers[idx];
+                // P1 a-t-il deviné la réponse de P2 ?
+                ans.p1Correct = checkSmartMatch(ans.p1GuessP2, ans.p2Self);
+                // P2 a-t-il deviné la réponse de P1 ?
+                ans.p2Correct = checkSmartMatch(ans.p2GuessP1, ans.p1Self);
+            });
+        }
+
+        function toggleAnswerValidation(qIndex, playerNum) {
+            if (playerNum === 1) {
+                state.answers[qIndex].p1Correct = !state.answers[qIndex].p1Correct;
+            } else {
+                state.answers[qIndex].p2Correct = !state.answers[qIndex].p2Correct;
+            }
+            render();
+        }
+
+        function renderResultsScreen() {
+            const total = state.selectedQuestions.length;
+            let p1Score = 0;
+            let p2Score = 0;
+
+            state.selectedQuestions.forEach((_, idx) => {
+                if (state.answers[idx].p1Correct) p1Score++;
+                if (state.answers[idx].p2Correct) p2Score++;
+            });
+
+            const p1Percent = Math.round((p1Score / total) * 100);
+            const p2Percent = Math.round((p2Score / total) * 100);
+            const duoCompatibility = Math.round(((p1Score + p2Score) / (total * 2)) * 100);
+
+            let winnerBanner = '';
+            if (p1Score > p2Score) {
+                winnerBanner = `
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-indigo-100 text-indigo-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        🏆 Victoire de ${escapeHtml(state.p1Name)} !
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 mb-2">
+                        <span class="text-indigo-600">${escapeHtml(state.p1Name)}</span> connaît mieux <span class="text-rose-600">${escapeHtml(state.p2Name)}</span> !
+                    </h2>
+                `;
+            } else if (p2Score > p1Score) {
+                winnerBanner = `
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-rose-100 text-rose-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        🏆 Victoire de ${escapeHtml(state.p2Name)} !
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 mb-2">
+                        <span class="text-rose-600">${escapeHtml(state.p2Name)}</span> connaît mieux <span class="text-indigo-600">${escapeHtml(state.p1Name)}</span> !
+                    </h2>
+                `;
+            } else {
+                winnerBanner = `
+                    <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-purple-100 text-purple-800 text-xs font-extrabold uppercase tracking-wider mb-3">
+                        🤝 Égalité parfaite !
+                    </div>
+                    <h2 class="font-display font-extrabold text-2xl sm:text-4xl text-slate-900 mb-2">
+                        Vous vous connaissez tout aussi bien !
+                    </h2>
+                `;
+            }
+
+            return `
+                <div class="space-y-6 animate-fade-in">
+                    <!-- Carte principale du podium -->
+                    <div class="glass-card rounded-3xl p-6 sm:p-8 text-center">
+                        ${winnerBanner}
+                        <p class="text-slate-600 text-sm mb-6">
+                            Indice de complicité global du duo : <strong class="text-purple-700 font-extrabold">${duoCompatibility}%</strong> ✨
+                        </p>
+
+                        <!-- Cartes de scores côte à côte -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+                            <!-- Score Joueur 1 -->
+                            <div class="p-5 rounded-2xl border-2 ${p1Score >= p2Score ? 'border-indigo-400 bg-indigo-50/70' : 'border-slate-200 bg-white'}">
+                                <div class="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-1">
+                                    🟣 ${escapeHtml(state.p1Name)}
+                                </div>
+                                <div class="font-display font-extrabold text-4xl text-slate-900 my-1">
+                                    ${p1Score} <span class="text-lg font-semibold text-slate-400">/ ${total}</span>
+                                </div>
+                                <div class="text-xs text-slate-500">
+                                    a deviné ${p1Percent}% des réponses de ${escapeHtml(state.p2Name)}
+                                </div>
+                            </div>
+
+                            <!-- Score Joueur 2 -->
+                            <div class="p-5 rounded-2xl border-2 ${p2Score >= p1Score ? 'border-rose-400 bg-rose-50/70' : 'border-slate-200 bg-white'}">
+                                <div class="text-xs font-bold uppercase tracking-wider text-rose-600 mb-1">
+                                    🌸 ${escapeHtml(state.p2Name)}
+                                </div>
+                                <div class="font-display font-extrabold text-4xl text-slate-900 my-1">
+                                    ${p2Score} <span class="text-lg font-semibold text-slate-400">/ ${total}</span>
+                                </div>
+                                <div class="text-xs text-slate-500">
+                                    a deviné ${p2Percent}% des réponses de ${escapeHtml(state.p1Name)}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Astuce fair-play -->
+                        <div class="bg-amber-50/90 border border-amber-200/80 rounded-2xl p-3.5 text-xs text-amber-900 flex items-center justify-center gap-2">
+                            <span>⚖️</span>
+                            <span>Une formulation légèrement différente ? Utilisez les boutons <strong>« Valider comme juste »</strong> ci-dessous pour ajuster les points avec fair-play !</span>
+                        </div>
+                    </div>
+
+                    <!-- Détail question par question -->
+                    <div class="space-y-4">
+                        <h3 class="font-display font-extrabold text-lg text-slate-800 px-1">
+                            📋 Détail des réponses & comparaisons
+                        </h3>
+
+                        ${state.selectedQuestions.map((q, idx) => {
+                            const ans = state.answers[idx];
+                            return `
+                                <div class="glass-card rounded-3xl p-5 sm:p-6">
+                                    <div class="flex items-start gap-3 mb-4 pb-3 border-b border-slate-100">
+                                        <span class="w-7 h-7 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                        <h4 class="font-display font-bold text-base sm:text-lg text-slate-900 leading-snug">
+                                            ${escapeHtml(q.text)}
+                                        </h4>
+                                    </div>
+
+                                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                        <!-- Bloc 1 : Ce que P2 a répondu vs Ce que P1 a deviné -->
+                                        <div class="p-4 rounded-2xl border ${ans.p1Correct ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/80 border-slate-200'} flex flex-col justify-between">
+                                            <div class="space-y-2.5 mb-3">
+                                                <div>
+                                                    <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Réponse réelle de ${escapeHtml(state.p2Name)} :</span>
+                                                    <p class="text-sm font-bold text-slate-900">« ${escapeHtml(ans.p2Self)} »</p>
+                                                </div>
+                                                <div>
+                                                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 block">Prédiction de ${escapeHtml(state.p1Name)} :</span>
+                                                    <p class="text-sm font-medium text-slate-700">« ${escapeHtml(ans.p1GuessP2)} »</p>
+                                                </div>
+                                            </div>
+                                            <button onclick="toggleAnswerValidation(${idx}, 1)"
+                                                class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${ans.p1Correct ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-300 hover:border-emerald-500 hover:text-emerald-700'}">
+                                                ${ans.p1Correct ? `✅ Validé pour ${escapeHtml(state.p1Name)} (+1 pt)` : `❌ Refusé — Valider comme juste ?`}
+                                            </button>
+                                        </div>
+
+                                        <!-- Bloc 2 : Ce que P1 a répondu vs Ce que P2 a deviné -->
+                                        <div class="p-4 rounded-2xl border ${ans.p2Correct ? 'bg-emerald-50/60 border-emerald-200' : 'bg-slate-50/80 border-slate-200'} flex flex-col justify-between">
+                                            <div class="space-y-2.5 mb-3">
+                                                <div>
+                                                    <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 block">Réponse réelle de ${escapeHtml(state.p1Name)} :</span>
+                                                    <p class="text-sm font-bold text-slate-900">« ${escapeHtml(ans.p1Self)} »</p>
+                                                </div>
+                                                <div>
+                                                    <span class="text-[11px] font-bold uppercase tracking-wider text-rose-600 block">Prédiction de ${escapeHtml(state.p2Name)} :</span>
+                                                    <p class="text-sm font-medium text-slate-700">« ${escapeHtml(ans.p2GuessP1)} »</p>
+                                                </div>
+                                            </div>
+                                            <button onclick="toggleAnswerValidation(${idx}, 2)"
+                                                class="w-full py-2 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 ${ans.p2Correct ? 'bg-emerald-600 text-white shadow-sm' : 'bg-white text-slate-600 border border-slate-300 hover:border-emerald-500 hover:text-emerald-700'}">
+                                                ${ans.p2Correct ? `✅ Validé pour ${escapeHtml(state.p2Name)} (+1 pt)` : `❌ Refusé — Valider comme juste ?`}
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        }).join('')}
+                    </div>
+
+                    <!-- Boutons d'action finaux -->
+                    <div class="glass-card rounded-3xl p-5 flex flex-col sm:flex-row gap-3">
+                        <button onclick="shareFinalScoreText(${p1Score}, ${p2Score}, ${total}, ${duoCompatibility})"
+                            class="flex-1 py-3.5 px-5 rounded-2xl font-display font-bold text-purple-700 bg-purple-100 hover:bg-purple-200 transition flex items-center justify-center gap-2">
+                            📤 Copier le résultat pour partager
+                        </button>
+                        <button onclick="playAgainWithSamePlayers()"
+                            class="flex-1 py-3.5 px-5 rounded-2xl font-display font-bold text-white bg-gradient-to-r from-indigo-600 via-purple-600 to-rose-500 hover:opacity-95 shadow-lg transition flex items-center justify-center gap-2">
+                            🔄 Rejouer une partie
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function shareFinalScoreText(p1Score, p2Score, total, compat) {
+            const text = `💞 Quiz « Qui se connaît le mieux ? »\n🟣 ${state.p1Name} : ${p1Score}/${total}\n🌸 ${state.p2Name} : ${p2Score}/${total}\n✨ Indice de complicité : ${compat}% !`;
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast("Résumé du score copié dans le presse-papiers !", "success");
+            } catch (e) {
+                showToast("Impossible de copier automatiquement.", "error");
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function playAgainWithSamePlayers() {
+            window.history.replaceState({}, document.title, window.location.pathname);
+            state.answers = {};
+            state.currentQuestionIndex = 0;
+            randomizeQuestions();
+            state.screen = 'SETUP_QUESTIONS';
+            render();
+        }
+
+        /**
+         * ANIMATION DE CONFETTIS SUR L'ÉCRAN DES RÉSULTATS
+         */
+        let confettiLaunched = false;
+        function triggerCelebration() {
+            if (confettiLaunched || typeof confetti !== 'function') return;
+            confettiLaunched = true;
+            confetti({
+                particleCount: 90,
+                spread: 75,
+                origin: { y: 0.6 },
+                colors: ['#9333ea', '#f43f5e', '#4f46e5', '#fbbf24']
+            });
+            setTimeout(() => { confettiLaunched = false; }, 4000);
+        }
+    </script>
+</body>
+</html>
